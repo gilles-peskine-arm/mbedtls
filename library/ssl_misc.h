@@ -1794,11 +1794,82 @@ int mbedtls_ssl_get_key_exchange_md_tls1_2(mbedtls_ssl_context *ssl,
 #endif
 
 void mbedtls_ssl_transform_init(mbedtls_ssl_transform *transform);
+
+/** Authenticated encryption of a TLS record.
+ *
+ * If the record protection mode indicates a null cipher suite, no actual
+ * encryption is done, only authentication with a MAC.
+ *
+ * \param[in] ssl           The SSL context. It is only used for debug messages.
+ * \param[in,out] transform The SSL transform to apply, i.e. the parameters
+ *                          of the authenticated encryption.
+ *                          On input, the following fields must be set:
+ *                          - `tls_version`, `psa_alg`;
+ *                          - `encrypt_then_mac`
+ *                            if EtM is enabled at compile time;
+ *                          - `out_cid`, `out_cid_len`
+ *                            if CID is enabled at compile time;
+ *                          - `taglen`;
+ *                          - `maclen`, `psa_mac_alg`, `psa_mac_enc` if
+ *                            the mode uses a MAC;
+ *                          - `iv_enc`, `fixed_ivlen`, `ivlen`, `psa_key_enc`
+ *                            if the mode uses AEAD;
+ *                          - `ivlen`, `psa_key_enc`, `maclen`, `psa_mac_enc`,
+ *                            `psa_mac_alg` if the mode uses CBC.
+ *                          On success, the following fields are overwritten:
+ *                          - `iv_enc` if the mode uses CBC.
+ * \param[in,out] rec       On entry, the plaintext to encrypt.
+ *                          The buffer must have enough room for the
+ *                          authenticated ciphertext (including CID, IV, etc.),
+ *                          otherwise this function will return an error.
+ *                          On successful return, the record contains
+ *                          the ciphertext and the CID.
+ *                          In TLS 1.3, \p rec->type must be set to the
+ *                          type of the payload on entry, and it is updated
+ *                          to the on-wire record type on success.
+ *
+ * \return 0 on success, or a negative error code.
+ *         On error, the outputs are indeterminate.
+ */
 MBEDTLS_CHECK_RETURN_CRITICAL
 int mbedtls_ssl_encrypt_buf(mbedtls_ssl_context *ssl,
                             mbedtls_ssl_transform *transform,
                             mbedtls_record *rec);
 MBEDTLS_CHECK_RETURN_CRITICAL
+
+/** Authenticated decryption of a TLS record.
+ *
+ * If the record protection mode indicates a null cipher suite, no actual
+ * decryption is done, only authentication with a MAC.
+ *
+ * \param[in] ssl           The SSL context. It is only used for debug messages.
+ * \param[in,out] transform The SSL transform to apply, i.e. the parameters
+ *                          of the authenticated decryption.
+ *                          On input, the following fields must be set:
+ *                          - `tls_version`, `psa_alg`;
+ *                          - `encrypt_then_mac`
+ *                            if EtM is enabled at compile time;
+ *                          - `in_cid`, `in_cid_len`
+ *                            if CID is enabled at compile time;
+ *                          - `taglen`;
+ *                          - `maclen`, `psa_mac_alg`, `psa_mac_dec` if
+ *                            the mode uses a MAC;
+ *                          - `iv_dec`, `fixed_ivlen`, `ivlen`, `psa_key_dec`
+ *                            if the mode uses AEAD;
+ *                          - `ivlen`, `psa_key_dec`, `maclen`, `psa_mac_dec`,
+ *                            `psa_mac_alg` if the mode uses CBC.
+ *                          On success, the following fields are overwritten:
+ *                          - `iv_dec` if the mode uses CBC.
+ * \param[in,out] rec       On entry, the ciphertext to decrypt and the CID
+ *                          to check.
+ *                          On successful return, the record contains
+ *                          the plaintext.
+ *                          In TLS 1.3, \p rec->type is updated
+ *                          to the payload type on success.
+ *
+ * \return 0 on success, or a negative error code.
+ *         On error, the outputs are indeterminate.
+ */
 int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
                             mbedtls_ssl_transform *transform,
                             mbedtls_record *rec);
