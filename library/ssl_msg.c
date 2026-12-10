@@ -565,6 +565,13 @@ static int ssl_parse_inner_plaintext(unsigned char const *content,
  *    2: length_of_DTLSInnerPlaintext
  *
  */
+
+#if defined(MBEDTLS_SSL_DTLS_CONNECTION_ID)
+#define MBEDTLS_SSL_RECORD_AD_LENGTH (23 + MBEDTLS_SSL_CID_OUT_LEN_MAX)
+#else
+#define MBEDTLS_SSL_RECORD_AD_LENGTH 13
+#endif
+
 static void ssl_extract_add_data_from_record(unsigned char *add_data,
                                              size_t *add_data_len,
                                              mbedtls_record *rec,
@@ -788,14 +795,7 @@ int mbedtls_ssl_encrypt_buf(mbedtls_ssl_context *ssl,
     mbedtls_ssl_mode_t ssl_mode;
     int auth_done = 0;
     unsigned char *data;
-    /* For an explanation of the additional data length see
-     * the description of ssl_extract_add_data_from_record().
-     */
-#if defined(MBEDTLS_SSL_DTLS_CONNECTION_ID)
-    unsigned char add_data[23 + MBEDTLS_SSL_CID_OUT_LEN_MAX];
-#else
-    unsigned char add_data[13];
-#endif
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
     size_t add_data_len;
     size_t post_avail;
 
@@ -1270,12 +1270,12 @@ hmac_failed_etm_enabled:
 #if defined(MBEDTLS_SSL_HAVE_AEAD)
 static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
                                     const mbedtls_ssl_transform *transform,
-                                    mbedtls_record *rec,
-                                    unsigned char *add_data)
+                                    mbedtls_record *rec)
 {
     unsigned char iv[12];
     unsigned char *dynamic_iv;
     size_t dynamic_iv_len;
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
     size_t add_data_len;
     unsigned char *data = rec->buf + rec->data_offset;
     size_t olen;
@@ -1378,9 +1378,9 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
 static int mbedtls_ssl_decrypt_verify_ciphertext(
     mbedtls_ssl_context const *ssl,
     const mbedtls_ssl_transform *transform,
-    mbedtls_record *rec,
-    unsigned char *add_data)
+    mbedtls_record *rec)
 {
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
     size_t add_data_len;
     unsigned char *data = rec->buf + rec->data_offset;
     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
@@ -1618,10 +1618,10 @@ static int mbedtls_ssl_decrypt_verify_plaintext(
     mbedtls_ssl_context const *ssl,
     const mbedtls_ssl_transform *transform,
     mbedtls_record *rec,
-    unsigned char *add_data,
     mbedtls_ct_condition_t *p_correct,
     size_t padlen)
 {
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
     size_t add_data_len;
     unsigned char *data = rec->buf + rec->data_offset;
     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
@@ -1710,14 +1710,6 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
     mbedtls_ct_condition_t correct = MBEDTLS_CT_TRUE;
 #endif
     unsigned char *data;
-    /* For an explanation of the additional data length see
-     * the description of ssl_extract_add_data_from_record().
-     */
-#if defined(MBEDTLS_SSL_DTLS_CONNECTION_ID)
-    unsigned char add_data[23 + MBEDTLS_SSL_CID_IN_LEN_MAX];
-#else
-    unsigned char add_data[13];
-#endif
 
 #if !defined(MBEDTLS_DEBUG_C)
     ssl = NULL; /* make sure we don't use it except for debug */
@@ -1762,7 +1754,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_STREAM */
 #if defined(MBEDTLS_SSL_HAVE_AEAD)
     if (ssl_mode == MBEDTLS_SSL_MODE_AEAD) {
-        ret = mbedtls_ssl_decrypt_aead(ssl, transform, rec, add_data);
+        ret = mbedtls_ssl_decrypt_aead(ssl, transform, rec);
         if (ret != 0) {
             return ret;
         }
@@ -1819,8 +1811,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
          */
 #if defined(MBEDTLS_SSL_ENCRYPT_THEN_MAC)
         if (ssl_mode == MBEDTLS_SSL_MODE_CBC_ETM) {
-            ret = mbedtls_ssl_decrypt_verify_ciphertext(ssl, transform, rec,
-                                                        add_data);
+            ret = mbedtls_ssl_decrypt_verify_ciphertext(ssl, transform, rec);
             if (ret != 0) {
                 return ret;
             }
@@ -1854,7 +1845,6 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
 #if defined(MBEDTLS_SSL_SOME_SUITES_USE_MAC)
     if (auth_done == 0) {
         int ret = mbedtls_ssl_decrypt_verify_plaintext(ssl, transform, rec,
-                                                       add_data,
                                                        &correct, padlen);
         if (ret != 0) {
             return ret;
