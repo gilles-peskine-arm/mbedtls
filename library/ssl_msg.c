@@ -1438,13 +1438,10 @@ exit:;
 #endif
 
 #if defined(MBEDTLS_SSL_SOME_SUITES_USE_CBC)
-static int mbedtls_ssl_decrypt_cbc(
+static int mbedtls_ssl_decrypt_cbc_op(
     mbedtls_ssl_context const *ssl,
     mbedtls_ssl_transform *transform,
-    mbedtls_record *rec,
-    int auth_done,
-    mbedtls_ct_condition_t *p_correct,
-    size_t *p_padlen)
+    mbedtls_record *rec)
 {
     psa_status_t status = PSA_ERROR_CORRUPTION_DETECTED;
     psa_cipher_operation_t cipher_op = PSA_CIPHER_OPERATION_INIT;
@@ -1519,8 +1516,20 @@ static int mbedtls_ssl_decrypt_cbc(
         return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
     }
 
+    return 0;
+}
+
+static void mbedtls_ssl_decrypt_cbc_unpad(
+    mbedtls_ssl_context const *ssl,
+    const mbedtls_ssl_transform *transform,
+    mbedtls_record *rec,
+    int auth_done,
+    mbedtls_ct_condition_t *p_correct,
+    size_t *p_padlen)
+{
     size_t padlen = 0;
     mbedtls_ct_condition_t correct = MBEDTLS_CT_TRUE;
+    unsigned char *const data = rec->buf + rec->data_offset;
 
     /* Safe since data_len >= minlen + maclen + 1, so after having
      * subtracted at most minlen and maclen up to this point,
@@ -1598,7 +1607,6 @@ static int mbedtls_ssl_decrypt_cbc(
 
     *p_padlen = padlen;
     *p_correct = correct;
-    return 0;
 }
 #endif
 
@@ -1800,11 +1808,12 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
         }
 #endif /* MBEDTLS_SSL_ENCRYPT_THEN_MAC */
 
-        int ret = mbedtls_ssl_decrypt_cbc(ssl, transform, rec,
-                                          auth_done, &correct, &padlen);
+        int ret = mbedtls_ssl_decrypt_cbc_op(ssl, transform, rec);
         if (ret != 0) {
             return ret;
         }
+        mbedtls_ssl_decrypt_cbc_unpad(ssl, transform, rec,
+                                      auth_done, &correct, &padlen);
     } else
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_CBC */
     {
