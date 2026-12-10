@@ -1272,16 +1272,6 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
                                     const mbedtls_ssl_transform *transform,
                                     mbedtls_record *rec)
 {
-    unsigned char iv[12];
-    unsigned char *dynamic_iv;
-    size_t dynamic_iv_len;
-    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
-    size_t add_data_len;
-    unsigned char *data = rec->buf + rec->data_offset;
-    size_t olen;
-    int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
-    psa_status_t status = PSA_ERROR_CORRUPTION_DETECTED;
-
     /*
      * Extract dynamic part of nonce for AEAD decryption.
      *
@@ -1290,7 +1280,8 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
      *       can be chosen freely - in particular, it need not
      *       agree with the record sequence number.
      */
-    dynamic_iv_len = sizeof(rec->ctr);
+    size_t dynamic_iv_len = sizeof(rec->ctr);
+    unsigned char *dynamic_iv = NULL;
     if (ssl_transform_aead_dynamic_iv_is_explicit(transform) == 1) {
         if (rec->data_len < dynamic_iv_len) {
             MBEDTLS_SSL_DEBUG_MSG(1, ("msglen (%" MBEDTLS_PRINTF_SIZET
@@ -1299,9 +1290,8 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
                                       dynamic_iv_len));
             return MBEDTLS_ERR_SSL_INVALID_MAC;
         }
-        dynamic_iv = data;
 
-        data += dynamic_iv_len;
+        dynamic_iv = rec->buf + rec->data_offset;
         rec->data_offset += dynamic_iv_len;
         rec->data_len    -= dynamic_iv_len;
     } else {
@@ -1321,6 +1311,7 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
     /*
      * Prepare nonce from dynamic and static parts.
      */
+    unsigned char iv[12];
     ssl_build_record_nonce(iv, sizeof(iv),
                            transform->iv_dec,
                            transform->fixed_ivlen,
@@ -1331,11 +1322,15 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
      * Build additional data for AEAD encryption.
      * This depends on the TLS version.
      */
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
+    size_t add_data_len = 0;
     ssl_extract_add_data_from_record(add_data, &add_data_len, rec,
                                      transform->tls_version,
                                      transform->taglen);
     MBEDTLS_SSL_DEBUG_BUF(4, "additional data used for AEAD",
                           add_data, add_data_len);
+
+    unsigned char *data = rec->buf + rec->data_offset;
 
     /* Because of the check above, we know that there are
      * explicit_iv_len Bytes preceding data, and taglen
@@ -1350,16 +1345,17 @@ static int mbedtls_ssl_decrypt_aead(mbedtls_ssl_context const *ssl,
     /*
      * Decrypt and authenticate
      */
-    status = psa_aead_decrypt(transform->psa_key_dec,
-                              transform->psa_alg,
-                              iv, transform->ivlen,
-                              add_data, add_data_len,
-                              data, rec->data_len + transform->taglen,
-                              data, rec->buf_len - (data - rec->buf),
-                              &olen);
+    size_t olen;
+    psa_status_t status = psa_aead_decrypt(transform->psa_key_dec,
+                                           transform->psa_alg,
+                                           iv, transform->ivlen,
+                                           add_data, add_data_len,
+                                           data, rec->data_len + transform->taglen,
+                                           data, rec->buf_len - (data - rec->buf),
+                                           &olen);
 
     if (status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+        int ret = PSA_TO_MBEDTLS_ERR(status);
         MBEDTLS_SSL_DEBUG_RET(1, "psa_aead_decrypt", ret);
         return ret;
     }
@@ -1380,10 +1376,7 @@ static int mbedtls_ssl_decrypt_verify_ciphertext(
     const mbedtls_ssl_transform *transform,
     mbedtls_record *rec)
 {
-    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
-    size_t add_data_len;
     unsigned char *data = rec->buf + rec->data_offset;
-    int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
     psa_status_t status = PSA_ERROR_CORRUPTION_DETECTED;
     psa_mac_operation_t operation = PSA_MAC_OPERATION_INIT;
 
@@ -1400,6 +1393,9 @@ static int mbedtls_ssl_decrypt_verify_ciphertext(
      *
      * Further, we still know that data_len > minlen */
     rec->data_len -= transform->maclen;
+
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
+    size_t add_data_len;
     ssl_extract_add_data_from_record(add_data, &add_data_len, rec,
                                      transform->tls_version,
                                      transform->taglen);
@@ -1410,36 +1406,34 @@ static int mbedtls_ssl_decrypt_verify_ciphertext(
     status = psa_mac_verify_setup(&operation, transform->psa_mac_dec,
                                   transform->psa_mac_alg);
     if (status != PSA_SUCCESS) {
-        goto hmac_failed_etm_enabled;
+        goto exit;
     }
 
     status = psa_mac_update(&operation, add_data, add_data_len);
     if (status != PSA_SUCCESS) {
-        goto hmac_failed_etm_enabled;
+        goto exit;
     }
 
     status = psa_mac_update(&operation, data, rec->data_len);
     if (status != PSA_SUCCESS) {
-        goto hmac_failed_etm_enabled;
+        goto exit;
     }
 
     /* Compare expected MAC with MAC at the end of the record. */
     status = psa_mac_verify_finish(&operation, data + rec->data_len,
                                    transform->maclen);
     if (status != PSA_SUCCESS) {
-        goto hmac_failed_etm_enabled;
+        goto exit;
     }
 
-hmac_failed_etm_enabled:
-    ret = PSA_TO_MBEDTLS_ERR(status);
-    status = psa_mac_abort(&operation);
-    if (ret == 0 && status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+exit:;
+    psa_status_t abort_status = psa_mac_abort(&operation);
+    if (status == PSA_SUCCESS) {
+        status = abort_status;
     }
+    int ret = PSA_TO_MBEDTLS_ERR(status);
     if (ret != 0) {
-        if (ret != MBEDTLS_ERR_SSL_INVALID_MAC) {
-            MBEDTLS_SSL_DEBUG_RET(1, "mbedtls_hmac_xxx", ret);
-        }
+        MBEDTLS_SSL_DEBUG_RET(1, "mbedtls_ssl_decrypt_verify_ciphertext", ret);
     }
     return ret;
 }
@@ -1454,12 +1448,6 @@ static int mbedtls_ssl_decrypt_cbc(
     mbedtls_ct_condition_t *p_correct,
     size_t *p_padlen)
 {
-    unsigned char *data = rec->buf + rec->data_offset;
-    size_t olen;
-    size_t part_len;
-    size_t padlen = 0;
-    mbedtls_ct_condition_t correct = MBEDTLS_CT_TRUE;
-    int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
     psa_status_t status = PSA_ERROR_CORRUPTION_DETECTED;
     psa_cipher_operation_t cipher_op = PSA_CIPHER_OPERATION_INIT;
 
@@ -1478,11 +1466,12 @@ static int mbedtls_ssl_decrypt_cbc(
     }
 
     /* Safe because data_len >= minlen + ivlen = 2 * ivlen. */
-    memcpy(transform->iv_dec, data, transform->ivlen);
-
-    data += transform->ivlen;
+    memcpy(transform->iv_dec, rec->buf + rec->data_offset, transform->ivlen);
     rec->data_offset += transform->ivlen;
     rec->data_len -= transform->ivlen;
+
+    /* data points to the start of the ciphertext, IV not included */
+    unsigned char *data = rec->buf + rec->data_offset;
 
     /* We still have data_len % ivlen == 0 and data_len >= ivlen here. */
 
@@ -1490,7 +1479,7 @@ static int mbedtls_ssl_decrypt_cbc(
                                       transform->psa_key_dec, transform->psa_alg);
 
     if (status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+        int ret = PSA_TO_MBEDTLS_ERR(status);
         MBEDTLS_SSL_DEBUG_RET(1, "psa_cipher_decrypt_setup", ret);
         return ret;
     }
@@ -1498,27 +1487,29 @@ static int mbedtls_ssl_decrypt_cbc(
     status = psa_cipher_set_iv(&cipher_op, transform->iv_dec, transform->ivlen);
 
     if (status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+        int ret = PSA_TO_MBEDTLS_ERR(status);
         MBEDTLS_SSL_DEBUG_RET(1, "psa_cipher_set_iv", ret);
         return ret;
     }
 
+    size_t olen;
     status = psa_cipher_update(&cipher_op,
                                data, rec->data_len,
                                data, rec->data_len, &olen);
 
     if (status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+        int ret = PSA_TO_MBEDTLS_ERR(status);
         MBEDTLS_SSL_DEBUG_RET(1, "psa_cipher_update", ret);
         return ret;
     }
 
+    size_t part_len;
     status = psa_cipher_finish(&cipher_op,
                                data + olen, rec->data_len - olen,
                                &part_len);
 
     if (status != PSA_SUCCESS) {
-        ret = PSA_TO_MBEDTLS_ERR(status);
+        int ret = PSA_TO_MBEDTLS_ERR(status);
         MBEDTLS_SSL_DEBUG_RET(1, "psa_cipher_finish", ret);
         return ret;
     }
@@ -1530,6 +1521,9 @@ static int mbedtls_ssl_decrypt_cbc(
         MBEDTLS_SSL_DEBUG_MSG(1, ("should never happen"));
         return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
     }
+
+    size_t padlen = 0;
+    mbedtls_ct_condition_t correct = MBEDTLS_CT_TRUE;
 
     /* Safe since data_len >= minlen + maclen + 1, so after having
      * subtracted at most minlen and maclen up to this point,
@@ -1621,9 +1615,6 @@ static int mbedtls_ssl_decrypt_verify_plaintext(
     mbedtls_ct_condition_t *p_correct,
     size_t padlen)
 {
-    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
-    size_t add_data_len;
-    unsigned char *data = rec->buf + rec->data_offset;
     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
     unsigned char mac_expect[MBEDTLS_SSL_MAC_ADD] = { 0 };
     unsigned char mac_peer[MBEDTLS_SSL_MAC_ADD] = { 0 };
@@ -1645,9 +1636,14 @@ static int mbedtls_ssl_decrypt_verify_plaintext(
      * data_len >= maclen.
      */
     rec->data_len -= transform->maclen;
+
+    unsigned char add_data[MBEDTLS_SSL_RECORD_AD_LENGTH];
+    size_t add_data_len;
     ssl_extract_add_data_from_record(add_data, &add_data_len, rec,
                                      transform->tls_version,
                                      transform->taglen);
+
+    unsigned char *data = rec->buf + rec->data_offset;
 
     /*
      * The next two sizes are the minimum and maximum values of
@@ -1669,7 +1665,7 @@ static int mbedtls_ssl_decrypt_verify_plaintext(
                           mac_expect);
     if (ret != 0) {
         MBEDTLS_SSL_DEBUG_RET(1, "mbedtls_ct_hmac", ret);
-        goto hmac_failed_etm_disabled;
+        goto exit;
     }
 
     mbedtls_ct_memcpy_offset(mac_peer, data,
@@ -1690,7 +1686,7 @@ static int mbedtls_ssl_decrypt_verify_plaintext(
         *p_correct = MBEDTLS_CT_FALSE;
     }
 
-hmac_failed_etm_disabled:
+exit:
     mbedtls_platform_zeroize(mac_peer, transform->maclen);
     mbedtls_platform_zeroize(mac_expect, transform->maclen);
     return ret;
@@ -1701,9 +1697,6 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
                             mbedtls_ssl_transform *transform,
                             mbedtls_record *rec)
 {
-    mbedtls_ssl_mode_t ssl_mode;
-    int ret;
-
     int auth_done = 0;
 #if defined(MBEDTLS_SSL_SOME_SUITES_USE_MAC)
     size_t padlen = 0;
@@ -1724,7 +1717,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
         return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
     }
 
-    ssl_mode = mbedtls_ssl_get_mode_from_transform(transform);
+    mbedtls_ssl_mode_t ssl_mode = mbedtls_ssl_get_mode_from_transform(transform);
 
 #if defined(MBEDTLS_SSL_DTLS_CONNECTION_ID)
     /*
@@ -1752,7 +1745,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_STREAM */
 #if defined(MBEDTLS_SSL_HAVE_AEAD)
     if (ssl_mode == MBEDTLS_SSL_MODE_AEAD) {
-        ret = mbedtls_ssl_decrypt_aead(ssl, transform, rec);
+        int ret = mbedtls_ssl_decrypt_aead(ssl, transform, rec);
         if (ret != 0) {
             return ret;
         }
@@ -1807,7 +1800,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
          */
 #if defined(MBEDTLS_SSL_ENCRYPT_THEN_MAC)
         if (ssl_mode == MBEDTLS_SSL_MODE_CBC_ETM) {
-            ret = mbedtls_ssl_decrypt_verify_ciphertext(ssl, transform, rec);
+            int ret = mbedtls_ssl_decrypt_verify_ciphertext(ssl, transform, rec);
             if (ret != 0) {
                 return ret;
             }
@@ -1815,8 +1808,8 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
         }
 #endif /* MBEDTLS_SSL_ENCRYPT_THEN_MAC */
 
-        ret = mbedtls_ssl_decrypt_cbc(ssl, transform, rec,
-                                      auth_done, &correct, &padlen);
+        int ret = mbedtls_ssl_decrypt_cbc(ssl, transform, rec,
+                                          auth_done, &correct, &padlen);
         if (ret != 0) {
             return ret;
         }
@@ -1863,9 +1856,9 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
 #if defined(MBEDTLS_SSL_PROTO_TLS1_3)
     if (transform->tls_version == MBEDTLS_SSL_VERSION_TLS1_3) {
         /* Remove inner padding and infer true content type. */
-        ret = ssl_parse_inner_plaintext(rec->buf + rec->data_offset,
-                                        &rec->data_len,
-                                        &rec->type);
+        int ret = ssl_parse_inner_plaintext(rec->buf + rec->data_offset,
+                                            &rec->data_len,
+                                            &rec->type);
 
         if (ret != 0) {
             return MBEDTLS_ERR_SSL_INVALID_RECORD;
@@ -1875,9 +1868,9 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
 
 #if defined(MBEDTLS_SSL_DTLS_CONNECTION_ID)
     if (rec->cid_len != 0) {
-        ret = ssl_parse_inner_plaintext(rec->buf + rec->data_offset,
-                                        &rec->data_len,
-                                        &rec->type);
+        int ret = ssl_parse_inner_plaintext(rec->buf + rec->data_offset,
+                                            &rec->data_len,
+                                            &rec->type);
         if (ret != 0) {
             return MBEDTLS_ERR_SSL_INVALID_RECORD;
         }
