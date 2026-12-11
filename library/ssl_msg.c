@@ -1792,6 +1792,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
             MBEDTLS_SSL_DEBUG_BUF(4, "raw buffer after decryption (including padding)",
                                   rec->buf + rec->data_offset, rec->data_len);
 #endif
+
             break;
         }
 #endif
@@ -1817,6 +1818,7 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
             mbedtls_ssl_decrypt_cbc_unpad(ssl, transform, rec,
                                           auth_done, &correct, &padlen);
             rec->data_len -= padlen;
+
             break;
         }
 #endif
@@ -1841,25 +1843,26 @@ int mbedtls_ssl_decrypt_buf(mbedtls_ssl_context const *ssl,
             return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
     }
 
-    /*
-     * Authenticate if not done yet.
-     * Compute the MAC regardless of the padding result (RFC4346, CBCTIME).
-     */
 #if defined(MBEDTLS_SSL_SOME_SUITES_USE_MAC)
-    if (auth_done == 0) {
-        int ret = mbedtls_ssl_decrypt_verify_plaintext(ssl, transform, rec,
-                                                       &correct, padlen);
-        if (ret != 0) {
-            return ret;
-        }
-        auth_done++;
-    }
+    {
+        int ret;
+        {
+            /* Authenticate if not done yet.
+             * Compute the MAC regardless of the padding result (RFC4346, CBCTIME). */
+            if (auth_done == 0) {
+                ret = mbedtls_ssl_decrypt_verify_plaintext(ssl, transform, rec,
+                                                           &correct, padlen);
+                if (ret != 0) {
+                    return ret;
+                }
+                auth_done++;
+            }
 
-    /*
-     * Finally check the correct flag
-     */
-    if (correct == MBEDTLS_CT_FALSE) {
-        return MBEDTLS_ERR_SSL_INVALID_MAC;
+            /* Finally check the correct flag */
+            if (correct == MBEDTLS_CT_FALSE) {
+                return MBEDTLS_ERR_SSL_INVALID_MAC;
+            }
+        }
     }
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_MAC */
 
