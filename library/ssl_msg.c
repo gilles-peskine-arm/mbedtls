@@ -173,6 +173,134 @@ cleanup:
 
 #undef MAX_HASH_BLOCK_LENGTH
 
+/** Verify a TLS 1.2 CBC plaintext in constant time.
+ *
+ * \param mac_key       The key for MAC verification.
+ * \param mac_alg       The algorithm to use for the MAC.
+ *                      It must be an HMAC algorithm.
+ * \param add_data      Additional data to authenticate.
+ *                      The last two bytes are updated with the length of
+ *                      the payload.
+ * \param add_data_len  The length of \p add_data in bytes.
+ *                      It must be at least 2, otherwise the behavior is
+ *                      undefined.
+ * \param[in] data      Buffer containing the plaintext, which is parsed as
+ *                      payload + MAC + padding.
+ * \param data_length   Length of \p data in bytes.
+ *                      It must be at most 65535.
+ * \param[out] p_correct        On success, 0 if the padding or MAC was wrong.
+ *                              Nonzero if the padding and MAC were correct.
+ * \param[out] p_payload_len    On success, the length of the payload in bytes.
+ *                              Unspecified on error or if the padding or MAC
+ *                              was wrong.
+ *
+ * \retval \c 0 on success, meaning that the calculation completed
+ *          without error. Wrong padding or a wrong MAC is considered a success.
+ * \retval A negative error code if the calculation failed (e.g. due to
+ *         an accelerator failure).
+ */
+static int mbedtls_ct_tls_cbc_unpad_and_verify(
+    mbedtls_svc_key_id_t mac_key, psa_algorithm_t mac_alg,
+    unsigned char *add_data, size_t add_data_len,
+    const unsigned char *data, size_t data_length,
+    unsigned *p_correct, size_t *p_payload_len)
+{
+    size_t mac_length = PSA_HASH_LENGTH(PSA_ALG_HMAC_GET_HASH(mac_alg));
+
+    size_t padlen = data[data_length - 1];
+
+    mbedtls_ct_condition_t correct = mbedtls_ct_uint_ge(
+        data_length,
+        mac_length + padlen + 1);
+    padlen  = mbedtls_ct_size_if_else_0(correct, padlen);
+
+    /* At this point:
+     * - If correct is true, then we have checked that
+     *   data_length >= mac_length + padlen + 1 (initial value of correct).
+     * - If correct is false, then padlen = 0 and we have checked that
+     *   data_length >= mac_length + 1 (first length check above).
+     * Thus data_length >= mac_length + padlen + 1 in all cases.
+     */
+
+    padlen++;
+
+    /* Now data_length >= mac_length + padlen. */
+
+    /* The padding check involves a series of up to 256
+     * consecutive memory reads at the end of the record
+     * plaintext buffer. In order to hide the length and
+     * validity of the padding, always perform exactly
+     * `min(256,plaintext_len)` reads (but take into account
+     * only the last `padlen` bytes for the padding check). */
+    size_t pad_count = 0;
+    volatile const unsigned char * const check = data;
+
+    /* Index of first padding byte; it has been ensured above
+     * that the subtraction is safe. */
+    size_t const padding_idx = data_length - padlen;
+    size_t const num_checks = data_length <= 256 ? data_length : 256;
+    size_t const start_idx = data_length - num_checks;
+    size_t idx;
+
+    for (idx = start_idx; idx < data_length; idx++) {
+        /* pad_count += (idx >= padding_idx) &&
+         *              (check[idx] == padlen - 1);
+         */
+        const mbedtls_ct_condition_t a = mbedtls_ct_uint_ge(idx, padding_idx);
+        size_t increment = mbedtls_ct_size_if_else_0(a, 1);
+        const mbedtls_ct_condition_t b = mbedtls_ct_uint_eq(check[idx], padlen - 1);
+        increment = mbedtls_ct_size_if_else_0(b, increment);
+        pad_count += increment;
+    }
+    correct = mbedtls_ct_bool_and(mbedtls_ct_uint_eq(pad_count, padlen), correct);
+
+    padlen = mbedtls_ct_size_if_else_0(correct, padlen);
+
+    /* Before the last assignment to padlen, we had
+     * data_length >= mac_length + padlen + 1. Now padlen may have shrunk to 0.
+     * Whether it changed or not, we still have
+     * data_length >= mac_length + padlen + 1. */
+
+    size_t payload_len = data_length - padlen - mac_length;
+    /* Fix the payload length in the additional authenticated data */
+    MBEDTLS_PUT_UINT16_BE(payload_len, add_data, add_data_len - 2);
+
+    unsigned char mac_expect[MBEDTLS_SSL_MAC_ADD] = { 0 };
+    unsigned char mac_peer[MBEDTLS_SSL_MAC_ADD] = { 0 };
+
+    /*
+     * The next two sizes are the minimum and maximum values of
+     * payload_length over all padlen values.
+     */
+    const size_t max_len = data_length - mac_length;
+    const size_t min_len = (max_len > 256) ? max_len - 256 : 0;
+
+    int ret = mbedtls_ct_hmac(mac_key, mac_alg,
+                              add_data, add_data_len,
+                              data, payload_len,
+                              min_len, max_len,
+                              mac_expect);
+    if (ret != 0) {
+        goto exit;
+    }
+
+    mbedtls_ct_memcpy_offset(mac_peer, data,
+                             payload_len,
+                             min_len, max_len,
+                             mac_length);
+
+    if (mbedtls_ct_memcmp(mac_peer, mac_expect, mac_length) != 0) {
+        correct = MBEDTLS_CT_FALSE;
+    }
+
+    *p_correct = (unsigned) correct;
+
+exit:
+    mbedtls_platform_zeroize(mac_peer, mac_length);
+    mbedtls_platform_zeroize(mac_expect, mac_length);
+    *p_payload_len = payload_len;
+    return ret;
+}
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_CBC */
 
 static uint32_t ssl_get_hs_total_len(mbedtls_ssl_context const *ssl);
@@ -1562,107 +1690,26 @@ static int mbedtls_ssl_decrypt_cbc_unpad_and_verify(
         return MBEDTLS_ERR_SSL_INVALID_MAC;
     }
 
-    size_t padlen = data[data_length - 1];
-
-    mbedtls_ct_condition_t correct = mbedtls_ct_uint_ge(
-        data_length,
-        mac_length + padlen + 1);
-    padlen  = mbedtls_ct_size_if_else_0(correct, padlen);
-
-    /* At this point:
-     * - If correct is true, then we have checked that
-     *   data_length >= mac_length + padlen + 1 (initial value of correct).
-     * - If correct is false, then padlen = 0 and we have checked that
-     *   data_length >= mac_length + 1 (first length check above).
-     * Thus data_length >= mac_length + padlen + 1 in all cases.
-     */
-
-    padlen++;
-
-    /* Now data_length >= mac_length + padlen. */
-
-    /* The padding check involves a series of up to 256
-     * consecutive memory reads at the end of the record
-     * plaintext buffer. In order to hide the length and
-     * validity of the padding, always perform exactly
-     * `min(256,plaintext_len)` reads (but take into account
-     * only the last `padlen` bytes for the padding check). */
-    size_t pad_count = 0;
-    volatile const unsigned char * const check = data;
-
-    /* Index of first padding byte; it has been ensured above
-     * that the subtraction is safe. */
-    size_t const padding_idx = data_length - padlen;
-    size_t const num_checks = data_length <= 256 ? data_length : 256;
-    size_t const start_idx = data_length - num_checks;
-    size_t idx;
-
-    for (idx = start_idx; idx < data_length; idx++) {
-        /* pad_count += (idx >= padding_idx) &&
-         *              (check[idx] == padlen - 1);
-         */
-        const mbedtls_ct_condition_t a = mbedtls_ct_uint_ge(idx, padding_idx);
-        size_t increment = mbedtls_ct_size_if_else_0(a, 1);
-        const mbedtls_ct_condition_t b = mbedtls_ct_uint_eq(check[idx], padlen - 1);
-        increment = mbedtls_ct_size_if_else_0(b, increment);
-        pad_count += increment;
-    }
-    correct = mbedtls_ct_bool_and(mbedtls_ct_uint_eq(pad_count, padlen), correct);
-
-    padlen = mbedtls_ct_size_if_else_0(correct, padlen);
-
-    /* Before the last assignment to padlen, we had
-     * data_length >= mac_length + padlen + 1. Now padlen may have shrunk to 0.
-     * Whether it changed or not, we still have
-     * data_length >= mac_length + padlen + 1. */
-
-    size_t payload_len = data_length - padlen - mac_length;
-    /* Fix the payload length in the additional authenticated data */
-    MBEDTLS_PUT_UINT16_BE(payload_len, add_data, add_data_len - 2);
-
-    /* No early return allowed beyond this point, since we
-     * must wipe mac_expect and mac_peer. */
-    unsigned char mac_expect[MBEDTLS_SSL_MAC_ADD] = { 0 };
-    unsigned char mac_peer[MBEDTLS_SSL_MAC_ADD] = { 0 };
-
-    /*
-     * The next two sizes are the minimum and maximum values of
-     * payload_length over all padlen values.
-     */
-    const size_t max_len = data_length - mac_length;
-    const size_t min_len = (max_len > 256) ? max_len - 256 : 0;
-
-    int ret = mbedtls_ct_hmac(mac_key, mac_alg,
-                              add_data, add_data_len,
-                              data, payload_len,
-                              min_len, max_len,
-                              mac_expect);
+    unsigned correct = 0;
+    size_t payload_len = 0;
+    int ret = mbedtls_ct_tls_cbc_unpad_and_verify(mac_key, mac_alg,
+                                                  add_data, add_data_len,
+                                                  data, data_length,
+                                                  &correct, &payload_len);
     if (ret != 0) {
         goto exit;
-    }
-
-    mbedtls_ct_memcpy_offset(mac_peer, data,
-                             payload_len,
-                             min_len, max_len,
-                             mac_length);
-
-    if (mbedtls_ct_memcmp(mac_peer, mac_expect, mac_length) != 0) {
-        correct = MBEDTLS_CT_FALSE;
     }
 
     /* Finally check the correct flag. We only leak this single
      * boolean result. If something was wrong, we don't leak what
      * or where. */
-    if (correct == MBEDTLS_CT_TRUE) {
+    if (correct) {
         rec->data_len = payload_len;
     } else {
         ret = MBEDTLS_ERR_SSL_INVALID_MAC;
     }
 
 exit:
-    mbedtls_platform_zeroize(mac_peer, mac_length);
-    mbedtls_platform_zeroize(mac_expect, mac_length);
-
     if (ret != 0) {
         MBEDTLS_SSL_DEBUG_RET(1, "mbedtls_ssl_decrypt_cbc_unpad_and_verify", ret);
     }
