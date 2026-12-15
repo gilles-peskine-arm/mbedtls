@@ -27,8 +27,8 @@
  * max_data_len bytes from \p data.
  *
  * \param key               The HMAC key.
- * \param mac_alg           The hash algorithm.
- *                          Must be one of SHA-384, SHA-256, SHA-1 or MD-5.
+ *                          It must be exportable.
+ * \param mac_alg           The HMAC algorithm.
  * \param prefix            Additional data to authenticate.
  * \param prefix_len        The length of \p prefix in bytes.
  * \param data              The buffer containing the second part of the
@@ -72,6 +72,7 @@ int mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
  * order,
  *
  * \param mac_key       The key for MAC verification.
+ *                      It must be exportable.
  * \param mac_alg       The algorithm to use for the MAC.
  *                      It must be an HMAC algorithm.
  * \param prefix        Additional data to authenticate.
