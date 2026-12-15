@@ -54,15 +54,15 @@ static int local_err_translation(psa_status_t status)
 #endif
 
 MBEDTLS_STATIC_TESTABLE
-int mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
-                    psa_algorithm_t mac_alg,
-                    const unsigned char *add_data,
-                    size_t add_data_len,
-                    const unsigned char *data,
-                    size_t data_len_secret,
-                    size_t min_data_len,
-                    size_t max_data_len,
-                    unsigned char *output)
+psa_status_t mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
+                             psa_algorithm_t mac_alg,
+                             const unsigned char *add_data,
+                             size_t add_data_len,
+                             const unsigned char *data,
+                             size_t data_len_secret,
+                             size_t min_data_len,
+                             size_t max_data_len,
+                             unsigned char *output)
 {
     /*
      * This function breaks the HMAC abstraction and uses psa_hash_clone()
@@ -168,7 +168,7 @@ cleanup:
 
     psa_hash_abort(&operation);
     psa_hash_abort(&aux_operation);
-    return PSA_TO_MBEDTLS_ERR(status);
+    return status;
 }
 
 #undef MAX_HASH_BLOCK_LENGTH
@@ -194,12 +194,12 @@ cleanup:
  *                              Unspecified on error or if the padding or MAC
  *                              was wrong.
  *
- * \retval \c 0 on success, meaning that the calculation completed
+ * \retval #PSA_SUCCESS on success, meaning that the calculation completed
  *          without error. Wrong padding or a wrong MAC is considered a success.
  * \retval A negative error code if the calculation failed (e.g. due to
  *         an accelerator failure).
  */
-static int mbedtls_ct_tls_cbc_unpad_and_verify(
+static psa_status_t mbedtls_ct_tls_cbc_unpad_and_verify(
     mbedtls_svc_key_id_t mac_key, psa_algorithm_t mac_alg,
     unsigned char *add_data, size_t add_data_len,
     const unsigned char *data, size_t data_length,
@@ -275,12 +275,12 @@ static int mbedtls_ct_tls_cbc_unpad_and_verify(
     const size_t max_len = data_length - mac_length;
     const size_t min_len = (max_len > 256) ? max_len - 256 : 0;
 
-    int ret = mbedtls_ct_hmac(mac_key, mac_alg,
-                              add_data, add_data_len,
-                              data, payload_len,
-                              min_len, max_len,
-                              mac_expect);
-    if (ret != 0) {
+    psa_status_t status = mbedtls_ct_hmac(mac_key, mac_alg,
+                                          add_data, add_data_len,
+                                          data, payload_len,
+                                          min_len, max_len,
+                                          mac_expect);
+    if (status != PSA_SUCCESS) {
         goto exit;
     }
 
@@ -299,7 +299,7 @@ exit:
     mbedtls_platform_zeroize(mac_peer, mac_length);
     mbedtls_platform_zeroize(mac_expect, mac_length);
     *p_payload_len = payload_len;
-    return ret;
+    return status;
 }
 #endif /* MBEDTLS_SSL_SOME_SUITES_USE_CBC */
 
@@ -1692,10 +1692,12 @@ static int mbedtls_ssl_decrypt_cbc_unpad_and_verify(
 
     unsigned correct = 0;
     size_t payload_len = 0;
-    int ret = mbedtls_ct_tls_cbc_unpad_and_verify(mac_key, mac_alg,
-                                                  add_data, add_data_len,
-                                                  data, data_length,
-                                                  &correct, &payload_len);
+    psa_status_t status = mbedtls_ct_tls_cbc_unpad_and_verify(
+        mac_key, mac_alg,
+        add_data, add_data_len,
+        data, data_length,
+        &correct, &payload_len);
+    int ret = PSA_TO_MBEDTLS_ERR(status);
     if (ret != 0) {
         goto exit;
     }
