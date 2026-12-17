@@ -1,3 +1,637 @@
+#### Nominal inputs, with varying lengths ####
+
+CBC unpad and verify: SHA-1, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:0
+
+CBC unpad and verify: SHA-1, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:1
+
+CBC unpad and verify: SHA-1, payload=0, padlen=2
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:2
+
+CBC unpad and verify: SHA-1, payload=0, padlen=15
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:15
+
+CBC unpad and verify: SHA-1, payload=0, padlen=16
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:16
+
+CBC unpad and verify: SHA-1, payload=0, padlen=42
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:42
+
+CBC unpad and verify: SHA-1, payload=0, padlen=254
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:254
+
+CBC unpad and verify: SHA-1, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:0:255
+
+CBC unpad and verify: SHA-1, payload=1, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:0
+
+CBC unpad and verify: SHA-1, payload=1, padlen=1
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:1
+
+CBC unpad and verify: SHA-1, payload=1, padlen=2
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:2
+
+CBC unpad and verify: SHA-1, payload=1, padlen=15
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:15
+
+CBC unpad and verify: SHA-1, payload=1, padlen=16
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:16
+
+CBC unpad and verify: SHA-1, payload=1, padlen=42
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:42
+
+CBC unpad and verify: SHA-1, payload=1, padlen=254
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:254
+
+CBC unpad and verify: SHA-1, payload=1, padlen=255
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:1:255
+
+CBC unpad and verify: SHA-1, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:0
+
+CBC unpad and verify: SHA-1, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:1
+
+CBC unpad and verify: SHA-1, payload=42, padlen=2
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:2
+
+CBC unpad and verify: SHA-1, payload=42, padlen=15
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:15
+
+CBC unpad and verify: SHA-1, payload=42, padlen=16
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:16
+
+CBC unpad and verify: SHA-1, payload=42, padlen=42
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:42
+
+CBC unpad and verify: SHA-1, payload=42, padlen=254
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:254
+
+CBC unpad and verify: SHA-1, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:42:255
+
+CBC unpad and verify: SHA-1, payload=256, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:0
+
+CBC unpad and verify: SHA-1, payload=256, padlen=1
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:1
+
+CBC unpad and verify: SHA-1, payload=256, padlen=2
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:2
+
+CBC unpad and verify: SHA-1, payload=256, padlen=15
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:15
+
+CBC unpad and verify: SHA-1, payload=256, padlen=16
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:16
+
+CBC unpad and verify: SHA-1, payload=256, padlen=42
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:42
+
+CBC unpad and verify: SHA-1, payload=256, padlen=254
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:254
+
+CBC unpad and verify: SHA-1, payload=256, padlen=255
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:20:11:256:255
+
+CBC unpad and verify: SHA-256, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:0
+
+CBC unpad and verify: SHA-256, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:1
+
+CBC unpad and verify: SHA-256, payload=0, padlen=2
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:2
+
+CBC unpad and verify: SHA-256, payload=0, padlen=15
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:15
+
+CBC unpad and verify: SHA-256, payload=0, padlen=16
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:16
+
+CBC unpad and verify: SHA-256, payload=0, padlen=42
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:42
+
+CBC unpad and verify: SHA-256, payload=0, padlen=254
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:254
+
+CBC unpad and verify: SHA-256, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:0:255
+
+CBC unpad and verify: SHA-256, payload=1, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:0
+
+CBC unpad and verify: SHA-256, payload=1, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:1
+
+CBC unpad and verify: SHA-256, payload=1, padlen=2
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:2
+
+CBC unpad and verify: SHA-256, payload=1, padlen=15
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:15
+
+CBC unpad and verify: SHA-256, payload=1, padlen=16
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:16
+
+CBC unpad and verify: SHA-256, payload=1, padlen=42
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:42
+
+CBC unpad and verify: SHA-256, payload=1, padlen=254
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:254
+
+CBC unpad and verify: SHA-256, payload=1, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:1:255
+
+CBC unpad and verify: SHA-256, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:0
+
+CBC unpad and verify: SHA-256, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:1
+
+CBC unpad and verify: SHA-256, payload=42, padlen=2
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:2
+
+CBC unpad and verify: SHA-256, payload=42, padlen=15
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:15
+
+CBC unpad and verify: SHA-256, payload=42, padlen=16
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:16
+
+CBC unpad and verify: SHA-256, payload=42, padlen=42
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:42
+
+CBC unpad and verify: SHA-256, payload=42, padlen=254
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:254
+
+CBC unpad and verify: SHA-256, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:42:255
+
+CBC unpad and verify: SHA-256, payload=256, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:0
+
+CBC unpad and verify: SHA-256, payload=256, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:1
+
+CBC unpad and verify: SHA-256, payload=256, padlen=2
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:2
+
+CBC unpad and verify: SHA-256, payload=256, padlen=15
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:15
+
+CBC unpad and verify: SHA-256, payload=256, padlen=16
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:16
+
+CBC unpad and verify: SHA-256, payload=256, padlen=42
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:42
+
+CBC unpad and verify: SHA-256, payload=256, padlen=254
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:254
+
+CBC unpad and verify: SHA-256, payload=256, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:11:256:255
+
+CBC unpad and verify: SHA-384, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:0
+
+CBC unpad and verify: SHA-384, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:1
+
+CBC unpad and verify: SHA-384, payload=0, padlen=2
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:2
+
+CBC unpad and verify: SHA-384, payload=0, padlen=15
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:15
+
+CBC unpad and verify: SHA-384, payload=0, padlen=16
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:16
+
+CBC unpad and verify: SHA-384, payload=0, padlen=42
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:42
+
+CBC unpad and verify: SHA-384, payload=0, padlen=254
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:254
+
+CBC unpad and verify: SHA-384, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:0:255
+
+CBC unpad and verify: SHA-384, payload=1, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:0
+
+CBC unpad and verify: SHA-384, payload=1, padlen=1
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:1
+
+CBC unpad and verify: SHA-384, payload=1, padlen=2
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:2
+
+CBC unpad and verify: SHA-384, payload=1, padlen=15
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:15
+
+CBC unpad and verify: SHA-384, payload=1, padlen=16
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:16
+
+CBC unpad and verify: SHA-384, payload=1, padlen=42
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:42
+
+CBC unpad and verify: SHA-384, payload=1, padlen=254
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:254
+
+CBC unpad and verify: SHA-384, payload=1, padlen=255
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:1:255
+
+CBC unpad and verify: SHA-384, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:0
+
+CBC unpad and verify: SHA-384, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:1
+
+CBC unpad and verify: SHA-384, payload=42, padlen=2
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:2
+
+CBC unpad and verify: SHA-384, payload=42, padlen=15
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:15
+
+CBC unpad and verify: SHA-384, payload=42, padlen=16
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:16
+
+CBC unpad and verify: SHA-384, payload=42, padlen=42
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:42
+
+CBC unpad and verify: SHA-384, payload=42, padlen=254
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:254
+
+CBC unpad and verify: SHA-384, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:42:255
+
+CBC unpad and verify: SHA-384, payload=256, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:0
+
+CBC unpad and verify: SHA-384, payload=256, padlen=1
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:1
+
+CBC unpad and verify: SHA-384, payload=256, padlen=2
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:2
+
+CBC unpad and verify: SHA-384, payload=256, padlen=15
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:15
+
+CBC unpad and verify: SHA-384, payload=256, padlen=16
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:16
+
+CBC unpad and verify: SHA-384, payload=256, padlen=42
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:42
+
+CBC unpad and verify: SHA-384, payload=256, padlen=254
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:254
+
+CBC unpad and verify: SHA-384, payload=256, padlen=255
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:48:11:256:255
+
+#### Hashes not used by TLS, but that happen to work ####
+
+CBC unpad and verify: MD5, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_MD5
+cbc_unpad_and_verify:PSA_ALG_MD5:16:11:0:0
+
+CBC unpad and verify: MD5, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_MD5
+cbc_unpad_and_verify:PSA_ALG_MD5:16:11:10:3
+
+CBC unpad and verify: SHA3-384, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA3_384
+cbc_unpad_and_verify:PSA_ALG_SHA3_384:48:11:0:0
+
+CBC unpad and verify: SHA3-384, payload=0, padlen=3
+depends_on:PSA_WANT_ALG_SHA3_384
+cbc_unpad_and_verify:PSA_ALG_SHA3_384:48:11:10:3
+
+#### Varying key lengths ####
+
+CBC unpad and verify: SHA-1, key=4, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:4:11:0:0
+
+CBC unpad and verify: SHA-1, key=4, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:4:11:10:3
+
+CBC unpad and verify: SHA-1, key=block, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:64:11:0:0
+
+CBC unpad and verify: SHA-1, key=block, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify:PSA_ALG_SHA_1:64:11:10:3
+
+CBC unpad and verify: SHA-256, key=4, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:4:11:0:0
+
+CBC unpad and verify: SHA-256, key=4, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:4:11:10:3
+
+CBC unpad and verify: SHA-256, key=block, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:64:11:0:0
+
+CBC unpad and verify: SHA-256, key=block, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:64:11:10:3
+
+CBC unpad and verify: SHA-384, key=4, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:4:11:0:0
+
+CBC unpad and verify: SHA-384, key=4, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:4:11:10:3
+
+CBC unpad and verify: SHA-384, key=block, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:128:11:0:0
+
+CBC unpad and verify: SHA-384, key=block, payload=10, padlen=3
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify:PSA_ALG_SHA_384:128:11:10:3
+
+#### Varying prefix lengths ####
+
+CBC unpad and verify: SHA-256, prefix=0, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:0:0
+
+CBC unpad and verify: SHA-256, prefix=0, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:0:1
+
+CBC unpad and verify: SHA-256, prefix=0, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:0:255
+
+CBC unpad and verify: SHA-256, prefix=0, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:42:0
+
+CBC unpad and verify: SHA-256, prefix=0, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:42:1
+
+CBC unpad and verify: SHA-256, prefix=0, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:0:42:255
+
+CBC unpad and verify: SHA-256, prefix=21, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:0:0
+
+CBC unpad and verify: SHA-256, prefix=21, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:0:1
+
+CBC unpad and verify: SHA-256, prefix=21, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:0:255
+
+CBC unpad and verify: SHA-256, prefix=21, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:42:0
+
+CBC unpad and verify: SHA-256, prefix=21, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:42:1
+
+CBC unpad and verify: SHA-256, prefix=21, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:21:42:255
+
+CBC unpad and verify: SHA-256, prefix=25, payload=0, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:0:0
+
+CBC unpad and verify: SHA-256, prefix=25, payload=0, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:0:1
+
+CBC unpad and verify: SHA-256, prefix=25, payload=0, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:0:255
+
+CBC unpad and verify: SHA-256, prefix=25, payload=42, padlen=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:42:0
+
+CBC unpad and verify: SHA-256, prefix=25, payload=42, padlen=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:42:1
+
+CBC unpad and verify: SHA-256, prefix=25, payload=42, padlen=255
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify:PSA_ALG_SHA_256:32:25:42:255
+
+#### Failure cases ####
+
+CBC unpad and verify fail (short): SHA-1, len=0
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_1:0
+
+CBC unpad and verify fail (short): SHA-1, len=1
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_1:1
+
+CBC unpad and verify fail (short): SHA-1, len=20
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_1:20
+
+CBC unpad and verify fail (short): SHA-256, len=0
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_256:0
+
+CBC unpad and verify fail (short): SHA-256, len=1
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_256:1
+
+CBC unpad and verify fail (short): SHA-256, len=32
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_256:32
+
+CBC unpad and verify fail (short): SHA-384, len=0
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_384:0
+
+CBC unpad and verify fail (short): SHA-384, len=1
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_384:1
+
+CBC unpad and verify fail (short): SHA-384, len=48
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_384:48
+
+CBC unpad and verify fail (long): SHA-256, len=65536
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_data_length:PSA_ALG_SHA_256:65536
+
+CBC unpad and verify fail (bad algorihtm): CMAC
+cbc_unpad_and_verify_bad_alg:PSA_ALG_CMAC:16
+
+CBC unpad and verify fail (bad algorihtm): SHA-256
+cbc_unpad_and_verify_bad_alg:PSA_ALG_SHA_256:32
+
+CBC unpad and verify fail (bad algorihtm): PSA_ALG_HMAC(0)
+cbc_unpad_and_verify_bad_alg:PSA_ALG_HMAC(0):42
+
+CBC unpad and verify fail: HMAC-SHA3-224 (block size too large)
+depends_on:PSA_WANT_ALG_SHA3_224
+cbc_unpad_and_verify_bad_alg:PSA_ALG_HMAC(PSA_ALG_SHA3_224):28
+
+CBC unpad and verify fail: HMAC-SHA3-256 (block size too large)
+depends_on:PSA_WANT_ALG_SHA3_256
+cbc_unpad_and_verify_bad_alg:PSA_ALG_HMAC(PSA_ALG_SHA3_256):32
+
+CBC unpad and verify fail: HMAC-SHA3-512 (MAC too large)
+depends_on:PSA_WANT_ALG_SHA3_512
+cbc_unpad_and_verify_bad_alg:PSA_ALG_HMAC(PSA_ALG_SHA3_512):64
+
+CBC unpad and verify fail: HMAC_SHA-512 (MAC too large)
+depends_on:PSA_WANT_ALG_SHA_512
+cbc_unpad_and_verify_bad_alg:PSA_ALG_HMAC(PSA_ALG_SHA_512):64
+
+# Missing: test with a hash that isn't supported with HMAC because
+# it doesn't have a defined block size. None are implemented in
+# TF-PSA-Crypto at the time of writing.
+
+CBC unpad and verify fail: SHA-384 not supported, key=32
+depends_on:!PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_alg:PSA_ALG_SHA_384:48
+
+CBC unpad and verify fail: SHA-384 not supported, key=48
+depends_on:!PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_alg:PSA_ALG_SHA_384:48
+
+# Key larger than the block size used in the ad hoc HMAC computation
+CBC unpad and verify fail: SHA-384 not supported, key=65
+depends_on:!PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_alg:PSA_ALG_SHA_384:65
+
+CBC unpad and verify fail: bad key id
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_key:PSA_ALG_SHA_256:0:0:PSA_ERROR_INVALID_HANDLE
+
+CBC unpad and verify fail: non-exportable key
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_key:PSA_ALG_SHA_256:0:32:PSA_ERROR_NOT_PERMITTED
+
+CBC unpad and verify fail: SHA-1, key too long
+depends_on:PSA_WANT_ALG_SHA_1
+cbc_unpad_and_verify_bad_key:PSA_ALG_SHA_1:PSA_KEY_USAGE_EXPORT:65:PSA_ERROR_BUFFER_TOO_SMALL
+
+CBC unpad and verify fail: SHA-256, key too long
+depends_on:PSA_WANT_ALG_SHA_256
+cbc_unpad_and_verify_bad_key:PSA_ALG_SHA_256:PSA_KEY_USAGE_EXPORT:65:PSA_ERROR_BUFFER_TOO_SMALL
+
+CBC unpad and verify fail: SHA-384, key too long
+depends_on:PSA_WANT_ALG_SHA_384
+cbc_unpad_and_verify_bad_key:PSA_ALG_SHA_384:PSA_KEY_USAGE_EXPORT:129:PSA_ERROR_BUFFER_TOO_SMALL
+
+#### mbedtls_ct_hmac ####
+
 Constant-flow HMAC: MD5
 depends_on:PSA_WANT_ALG_MD5
 ssl_cf_hmac:MBEDTLS_MD_MD5

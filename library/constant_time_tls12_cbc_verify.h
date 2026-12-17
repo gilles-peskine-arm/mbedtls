@@ -28,6 +28,8 @@
  *
  * \param key               The HMAC key.
  *                          It must be exportable.
+ *                          It must be shorter than the block size for
+ *                          \p mac_alg.
  * \param mac_alg           The algorithm to use for the MAC.
  *                          It must be an HMAC algorithm.
  * \param prefix            Additional data to authenticate.
@@ -74,8 +76,12 @@ psa_status_t mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
  *
  * \param mac_key       The key for MAC verification.
  *                      It must be exportable.
+ *                      It must be shorter than the block size for
+ *                      \p mac_alg.
  * \param mac_alg       The algorithm to use for the MAC.
- *                      It must be an HMAC algorithm.
+ *                      It must be an HMAC algorithm with a block size
+ *                      not exceeding the block size of the largest
+ *                      guaranteed supported algorithm.
  * \param prefix        Additional data to authenticate.
  * \param prefix_length The length of \p prefix in bytes.
  * \param[in] data      Buffer containing the plaintext, which is parsed as

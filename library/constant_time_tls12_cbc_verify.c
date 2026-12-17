@@ -15,10 +15,13 @@
 #include "mbedtls/constant_time.h"
 
 #if defined(PSA_WANT_ALG_SHA_384)
+#define MAX_MAC_LENGTH PSA_HASH_LENGTH(PSA_ALG_SHA_384)
 #define MAX_HASH_BLOCK_LENGTH PSA_HASH_BLOCK_LENGTH(PSA_ALG_SHA_384)
 #elif defined(PSA_WANT_ALG_SHA_256)
+#define MAX_MAC_LENGTH PSA_HASH_LENGTH(PSA_ALG_SHA_256)
 #define MAX_HASH_BLOCK_LENGTH PSA_HASH_BLOCK_LENGTH(PSA_ALG_SHA_256)
-#else /* See check_config.h */
+#else
+#define MAX_MAC_LENGTH PSA_HASH_LENGTH(PSA_ALG_SHA_1)
 #define MAX_HASH_BLOCK_LENGTH PSA_HASH_BLOCK_LENGTH(PSA_ALG_SHA_1)
 #endif
 
@@ -64,6 +67,16 @@ psa_status_t mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
     size_t mac_key_length;
     size_t i;
 
+    /* Sanity checks in case we're called with an HMAC algorithm that
+     * might not meet internal requirements. */
+    if (block_size == 0) {
+        /* Hash algorithm without a defined block size for HMAC */
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+    if (block_size > sizeof(key_buf)) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+
 #define PSA_CHK(func_call)        \
     do {                            \
         status = (func_call);       \
@@ -71,10 +84,11 @@ psa_status_t mbedtls_ct_hmac(mbedtls_svc_key_id_t key,
         goto cleanup;           \
     } while (0)
 
-    /* Export MAC key
-     * We assume key length is always exactly the output size
-     * which is never more than the block size, thus we use block_size
-     * as the key buffer size.
+    /* Forid a key that would be larger than the block size.
+     * In order to apply the definition of HMAC, we would need
+     * to hash it first, but we don't bother with this.
+     * We've checked above that the key buffer is larger than
+     * the block size.
      */
     PSA_CHK(psa_export_key(key, key_buf, block_size, &mac_key_length));
 
@@ -152,7 +166,19 @@ psa_status_t mbedtls_ct_tls_cbc_unpad_and_verify(
     const unsigned char *data, size_t data_length,
     unsigned *p_correct, size_t *p_payload_len)
 {
+    if (!PSA_ALG_IS_HMAC(mac_alg)) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+
     size_t mac_length = PSA_HASH_LENGTH(PSA_ALG_HMAC_GET_HASH(mac_alg));
+    if (mac_length == 0) {
+        /* This might happen for a psa_algorithm_t value that looks like a
+         * HMAC, but isn't constructed from a supported hash. */
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+    if (mac_length > MAX_MAC_LENGTH) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
 
     if (data_length < mac_length + 1) {
         return PSA_ERROR_INVALID_ARGUMENT;
@@ -217,8 +243,8 @@ psa_status_t mbedtls_ct_tls_cbc_unpad_and_verify(
 
     size_t payload_len = data_length - padlen - mac_length;
 
-    unsigned char mac_expect[MBEDTLS_SSL_MAC_ADD] = { 0 };
-    unsigned char mac_peer[MBEDTLS_SSL_MAC_ADD] = { 0 };
+    unsigned char mac_expect[MAX_MAC_LENGTH] = { 0 };
+    unsigned char mac_peer[MAX_MAC_LENGTH] = { 0 };
 
     /*
      * The next two sizes are the minimum and maximum values of
