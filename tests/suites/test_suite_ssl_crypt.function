@@ -480,65 +480,77 @@ void ssl_decrypt_altered(int cipher_type, int hash_id, int etm, int tag_mode,
     mbedtls_ssl_context ssl;
     mbedtls_ssl_transform t_enc, t_dec;
     unsigned char iv_backup[sizeof(t_dec.iv_dec)];
-    mbedtls_record rec, encrypted;
+    mbedtls_record rec, baseline;
+    unsigned char *plaintext = NULL;
     unsigned char *buf = NULL;
     unsigned char *encrypted_buf = NULL;
-    const size_t buflen = 512;
+    /* More than sufficient size for the ciphertext record */
+    size_t encrypted_buf_size = plaintext_length + 100;
 
     mbedtls_ssl_init(&ssl);
     mbedtls_ssl_transform_init(&t_enc);
     mbedtls_ssl_transform_init(&t_dec);
     MD_OR_USE_PSA_INIT();
 
-    TEST_ASSERT(plaintext_length >= 0);
     TEST_EQUAL(mbedtls_test_ssl_build_transforms(&t_dec, &t_enc,
                                                  cipher_type, hash_id,
                                                  etm, tag_mode, ver, 0, 0), 0);
     int const using_cbc = (t_enc.psa_alg == PSA_ALG_CBC_NO_PADDING);
     memcpy(iv_backup, t_dec.iv_dec, sizeof(iv_backup));
-    TEST_CALLOC(buf, buflen);
-    TEST_CALLOC(encrypted_buf, buflen);
 
-    memset(&rec, 0, sizeof(rec));
-    rec.type = 42;
-    mbedtls_ssl_write_version(rec.ver, MBEDTLS_SSL_TRANSPORT_STREAM,
-                              MBEDTLS_SSL_VERSION_TLS1_2);
-    rec.ctr[7] = 1;
-    rec.buf = buf;
-    rec.buf_len = buflen;
-    /* Leave room for an explicit IV while encrypting. */
-    rec.data_offset = 16;
-    rec.data_len = plaintext_length;
+    /* Prepare a plaintext record */
+    TEST_CALLOC(plaintext, plaintext_length);
     for (int i = 0; i < plaintext_length; i++) {
-        buf[rec.data_offset + i] = (unsigned char) i;
+        plaintext[i] = (unsigned char) i;
     }
+    TEST_CALLOC(encrypted_buf, encrypted_buf_size);
+    memset(&baseline, 0, sizeof(baseline));
+    baseline.type = 42;
+    mbedtls_ssl_write_version(baseline.ver, MBEDTLS_SSL_TRANSPORT_STREAM,
+                              MBEDTLS_SSL_VERSION_TLS1_2);
+    baseline.ctr[7] = 1;
+    baseline.buf = encrypted_buf;
+    baseline.buf_len = encrypted_buf_size;
+    /* Leave room for an explicit IV while encrypting. */
+    baseline.data_offset = 16;
+    baseline.data_len = plaintext_length;
+    memcpy(baseline.buf + baseline.data_offset, plaintext, plaintext_length);
 
-    TEST_EQUAL(mbedtls_ssl_encrypt_buf(&ssl, &t_enc, &rec), 0);
-    memmove(buf, buf + rec.data_offset, rec.data_len);
-    rec.data_offset = 0;
-    encrypted = rec;
-    memcpy(encrypted_buf, buf, buflen);
+    /* Prepare a good ciphertext record */
+    TEST_EQUAL(mbedtls_ssl_encrypt_buf(&ssl, &t_enc, &baseline), 0);
+    memmove(baseline.buf, baseline.buf + baseline.data_offset, baseline.data_len);
+    baseline.data_offset = 0;
+    TEST_CALLOC(buf, baseline.data_len);
+    baseline.buf = buf;
+    baseline.buf_len = baseline.data_len;
+    /* Now we have the following state:
+     * - encrypted_buf contains good ciphertext data.
+     * - baseline is a ciphertext record with the data at offset 0.
+     * - baseline.buf != encrypted_buf
+     * - baseline.buf.buf_len == baseline.data_len
+     */
 
-    /* Good case for reference */
+    /* Good case decryption, for reference. */
+    rec = baseline;
+    memcpy(buf, baseline.buf, baseline.buf_len);
     mbedtls_record rec_before_decrypt = rec;
     TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec), 0);
     TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
     TEST_EQUAL(rec.type, 42);
-    TEST_EQUAL(rec.data_len, plaintext_length);
-    for (int i = 0; i < plaintext_length; i++) {
-        TEST_EQUAL(rec.buf[rec.data_offset + i], (unsigned char) i);
-    }
+    TEST_MEMORY_COMPARE(rec.buf + rec.data_offset, rec.data_len,
+                        plaintext, plaintext_length);
     if (using_cbc) {
         TEST_ASSERT(memcmp(t_dec.iv_dec, iv_backup, t_dec.ivlen) != 0);
     } else {
         TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
                             iv_backup, sizeof(iv_backup));
     }
+    /* Now encrypted_buf contains a  */
 
     /* Test with altered metadata: sequence number. */
-    mbedtls_test_set_step(1);
-    rec = encrypted;
-    memcpy(buf, encrypted_buf, buflen);
+    mbedtls_test_set_step(100);
+    rec = baseline;
+    memcpy(buf, encrypted_buf, baseline.buf_len);
     rec.ctr[sizeof(rec.ctr) - 1] ^= 1;
     rec_before_decrypt = rec;
     TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
@@ -550,9 +562,9 @@ void ssl_decrypt_altered(int cipher_type, int hash_id, int etm, int tag_mode,
     }
 
     /* Test with altered metadata: record type. */
-    mbedtls_test_set_step(2);
-    rec = encrypted;
-    memcpy(buf, encrypted_buf, buflen);
+    mbedtls_test_set_step(100);
+    rec = baseline;
+    memcpy(buf, encrypted_buf, baseline.buf_len);
     rec.type ^= 1;
     rec_before_decrypt = rec;
     TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
@@ -564,79 +576,69 @@ void ssl_decrypt_altered(int cipher_type, int hash_id, int etm, int tag_mode,
     }
 
     /* Test with altered metadata: version. */
-    mbedtls_test_set_step(3);
-    rec = encrypted;
-    memcpy(buf, encrypted_buf, buflen);
-    rec.ver[0] ^= 1;
-    rec_before_decrypt = rec;
-    TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
-               MBEDTLS_ERR_SSL_INVALID_MAC);
-    TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
-    rec = encrypted;
-    memcpy(buf, encrypted_buf, buflen);
-    rec.ver[1] ^= 1;
-    TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
-               MBEDTLS_ERR_SSL_INVALID_MAC);
-    if (!using_cbc) {
-        TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
-                            iv_backup, sizeof(iv_backup));
+    for (size_t i = 0; i <= sizeof(rec.ver); i++) {
+        mbedtls_test_set_step(200);
+        rec = baseline;
+        memcpy(buf, encrypted_buf, baseline.buf_len);
+        rec.ver[i] ^= 1;
+        rec_before_decrypt = rec;
+        TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
+                   MBEDTLS_ERR_SSL_INVALID_MAC);
+        TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
+        if (!using_cbc) {
+            TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
+                                iv_backup, sizeof(iv_backup));
+        }
     }
 
     /* Test with an alterered protected record (including alteration
      * of any explicit IV, tag or MAC). */
-    for (size_t i = 0; i < encrypted.data_len; i++) {
+    for (size_t i = 0; i < baseline.data_len; i++) {
         mbedtls_test_set_step(1000 + i);
-        rec = encrypted;
-        memcpy(buf, encrypted_buf, buflen);
+        rec = baseline;
+        memcpy(buf, encrypted_buf, baseline.buf_len);
         buf[i] ^= 1;
         rec_before_decrypt = rec;
         TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
                    MBEDTLS_ERR_SSL_INVALID_MAC);
         TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
-    }
-    if (!using_cbc) {
-        TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
-                            iv_backup, sizeof(iv_backup));
+        if (!using_cbc) {
+            TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
+                                iv_backup, sizeof(iv_backup));
+        }
     }
 
-    /* Test a tight buffer size for the protected record (should work),
-     * and prefixes of the protected record (should be invalid).
+    /* Test prefixes of the protected record (should be invalid).
      * This also gives us testing of records that are too short to
      * contain the expected IV, tag or MAC.
      */
-    for (size_t n = encrypted.data_len; n >= 1; n--) {
+    for (size_t n = 0; n < baseline.data_len; n++) {
         mbedtls_test_set_step(2000 + n);
         mbedtls_free(buf);
         buf = NULL;
-        TEST_CALLOC(buf, n);
+        /* mbedtls_ssl_decrypt_buf() bails out early when rec.buf is
+         * empty. That's not what we're trying to test here. */
+        TEST_CALLOC_NONNULL(buf, n);
         memcpy(buf, encrypted_buf, n);
-        rec = encrypted;
+        rec = baseline;
         rec.buf = buf;
         rec.buf_len = n;
         rec.data_len = n;
         rec_before_decrypt = rec;
         TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
-                   n >= encrypted.data_len ? 0 : MBEDTLS_ERR_SSL_INVALID_MAC);
+                   MBEDTLS_ERR_SSL_INVALID_MAC);
         TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
-    }
-    /* Test an empty record, with a non-null buffer pointer because
-     * mbedtls_ssl_decrypt_buf() insists on a non-null buffer pointer. */
-    mbedtls_test_set_step(2000);
-    rec = encrypted;
-    rec.data_len = 0;
-    rec_before_decrypt = rec;
-    TEST_EQUAL(mbedtls_ssl_decrypt_buf(&ssl, &t_dec, &rec),
-               MBEDTLS_ERR_SSL_INVALID_MAC);
-    TEST_ASSERT(check_record_after_decrypt(&rec_before_decrypt, &rec));
-    if (!using_cbc) {
-        TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
-                            iv_backup, sizeof(iv_backup));
+        if (!using_cbc) {
+            TEST_MEMORY_COMPARE(t_dec.iv_dec, sizeof(t_dec.iv_dec),
+                                iv_backup, sizeof(iv_backup));
+        }
     }
 
 exit:
     mbedtls_ssl_free(&ssl);
     mbedtls_ssl_transform_free(&t_enc);
     mbedtls_ssl_transform_free(&t_dec);
+    mbedtls_free(plaintext);
     mbedtls_free(buf);
     mbedtls_free(encrypted_buf);
     MD_OR_USE_PSA_DONE();
